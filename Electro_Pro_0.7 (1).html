@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111827">
+<title>Electro Pro 0.7</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#192740;--line:#2b3c58;--text:#edf4ff;--muted:#9fb0c8;--accent:#facc15;--green:#34d399;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Tahoma,Arial,sans-serif}
+header{padding:18px 16px;background:linear-gradient(120deg,#111827,#1e293b);border-bottom:1px solid var(--line)}
+h1{font-size:23px;margin:0;color:var(--accent)}header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:14px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font-size:17px;margin:0 0 12px} .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;font-weight:700;cursor:pointer}
+button.primary{background:var(--accent);color:#111827;border-color:var(--accent)}button.good{border-color:#16865f;color:#86efac}button.danger{border-color:#9f354b;color:#fda4af}
+button:active{transform:scale(.98)}
+#board{position:relative;height:360px;overflow:hidden;background-color:#0a1425;background-image:linear-gradient(#1c2b43 1px,transparent 1px),linear-gradient(90deg,#1c2b43 1px,transparent 1px);background-size:24px 24px;border:1px solid #344761;border-radius:12px;touch-action:pan-y}
+.part{position:absolute;min-width:76px;padding:10px 8px;text-align:center;border:2px solid #91a4bf;background:#182943;border-radius:10px;cursor:grab;user-select:none;touch-action:none;z-index:2;font-size:13px}
+.part.selected{border-color:var(--accent);box-shadow:0 0 0 2px #facc1540}.part .symbol{display:block;font-size:23px;margin-bottom:3px}
+.part.on{border-color:var(--green)}.wire{position:absolute;height:4px;background:#facc15;transform-origin:0 50%;z-index:1;border-radius:5px;pointer-events:none}
+.small{font-size:12px;color:var(--muted);line-height:1.7}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);padding:10px;border-radius:10px;text-align:center}.stat b{display:block;font-size:18px;color:var(--accent);direction:ltr}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}label{font-size:13px;color:var(--muted)}input{background:#0b1628;border:1px solid var(--line);color:white;border-radius:8px;padding:9px;width:90px}
+#message{padding:10px;border-radius:9px;background:#0b1628;color:var(--muted);margin-top:10px;min-height:42px}
+footer{text-align:center;color:#70839e;font-size:11px;padding:10px}
+@media(min-width:800px){main{grid-template-columns:270px 1fr}.workspace{grid-column:2;grid-row:1 / span 2}.side{grid-column:1}}
+</style>
+</head>
+<body>
+<header><h1>⚡ Electro Pro 0.7</h1><p>معمل كهرباء تفاعلي — محاكاة تعليمية للدوائر منخفضة الجهد</p></header>
+<main>
+<section class="panel side">
+<h2>🧰 المكونات</h2>
+<div class="toolbar" id="addButtons">
+<button data-add="battery">🔋 بطارية</button><button data-add="switch">⏻ مفتاح</button>
+<button data-add="lamp">💡 لمبة</button><button data-add="resistor">〰️ مقاومة</button>
+</div>
+<hr style="border-color:var(--line);margin:14px 0">
+<h2>⚙️ إعدادات المحاكاة</h2>
+<div class="row"><label>جهد البطارية (V)</label><input id="voltage" type="number" min="1" max="24" value="12"></div>
+<div class="row" style="margin-top:10px"><label>مقاومة اللمبة (Ω)</label><input id="lampR" type="number" min="1" max="1000" value="60"></div>
+<div class="toolbar" style="margin-top:14px"><button class="primary" id="run">▶ تشغيل</button><button id="stop">■ إيقاف</button><button class="danger" id="reset">↺ إعادة ضبط</button></div>
+<p class="small">اسحب المكونات داخل مساحة العمل. اختر مكونين بالتتابع ثم اضغط «توصيل» لإنشاء سلك افتراضي بينهما.</p>
+<div class="toolbar"><button id="connect" class="good">＋ توصيل المحددين</button><button id="delete">حذف المحدد</button><button id="clearWires">مسح الأسلاك</button></div>
+</section>
+<section class="panel workspace">
+<h2>🧪 مساحة العمل</h2>
+<div id="board" aria-label="مساحة توصيل الدائرة">
+<div class="part" data-id="battery" style="left:7%;top:35%"><span class="symbol">🔋</span>بطارية 12V</div>
+<div class="part" data-id="switch" style="left:37%;top:18%"><span class="symbol">⏻</span>مفتاح</div>
+<div class="part" data-id="lamp" style="left:70%;top:35%"><span class="symbol">💡</span>لمبة</div>
+</div>
+<div id="message">جاهز. ابدأ بتوصيل البطارية والمفتاح واللمبة ثم شغّل المحاكاة.</div>
+</section>
+<section class="panel side">
+<h2>📊 القراءات</h2>
+<div class="stats">
+<div class="stat"><span class="small">الجهد</span><b id="vRead">0 V</b></div>
+<div class="stat"><span class="small">التيار</span><b id="iRead">0 A</b></div>
+<div class="stat"><span class="small">المقاومة</span><b id="rRead">— Ω</b></div>
+</div>
+<h2 style="margin-top:16px">📘 شرح سريع</h2>
+<p class="small">قانون أوم: التيار = الجهد ÷ المقاومة. لا تُمثل هذه المحاكاة توصيلات كهرباء المنازل أو الجهود العالية؛ استخدمها للتعلم النظري فقط.</p>
+</section>
+</main>
+<footer>Electro Pro 0.7 • نسخة تعليمية تعمل دون إنترنت</footer>
+<script>
+const board=document.getElementById('board');
+let selected=[], wires=[], running=false, nextId=1;
+const names={battery:['🔋','بطارية'],switch:['⏻','مفتاح'],lamp:['💡','لمبة'],resistor:['〰️','مقاومة']};
+function parts(){return [...board.querySelectorAll('.part')]}
+function getPart(id){return board.querySelector(`[data-uid="${id}"]`)}
+function select(el){if(selected.includes(el.dataset.uid)){selected=selected.filter(x=>x!==el.dataset.uid);el.classList.remove('selected')}else{if(selected.length===2){getPart(selected.shift())?.classList.remove('selected')}selected.push(el.dataset.uid);el.classList.add('selected')}}
+function addPart(type,x=20+Math.random()*55,y=20+Math.random()*55){
+ const el=document.createElement('div');el.className='part';el.dataset.type=type;el.dataset.uid='p'+nextId++;
+ el.style.left=x+'%';el.style.top=y+'%';el.innerHTML=`<span class="symbol">${names[type][0]}</span>${names[type][1]}`;
+ board.appendChild(el);makeDraggable(el);el.addEventListener('click',e=>{if(!el.dataset.dragged)select(el);el.dataset.dragged=''});drawWires();
+}
+function makeDraggable(el){
+ let start=null;
+ el.addEventListener('pointerdown',e=>{if(e.target!==el&&e.target.parentElement!==el)return;start={x:e.clientX,y:e.clientY,left:el.offsetLeft,top:el.offsetTop};el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!start)return;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)+Math.abs(dy)>4)el.dataset.dragged='yes';el.style.left=Math.max(0,Math.min(board.clientWidth-el.offsetWidth,start.left+dx))+'px';el.style.top=Math.max(0,Math.min(board.clientHeight-el.offsetHeight,start.top+dy))+'px';drawWires()});
+ el.addEventListener('pointerup',()=>{start=null});
+ el.addEventListener('click',()=>{if(el.dataset.dragged!=='yes')select(el)});
+}
+function center(el){return{x:el.offsetLeft+el.offsetWidth/2,y:el.offsetTop+el.offsetHeight/2}}
+function drawWires(){board.querySelectorAll('.wire').forEach(x=>x.remove());wires.forEach(([a,b])=>{let A=getPart(a),B=getPart(b);if(!A||!B)return;let p=center(A),q=center(B),dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)*180/Math.PI;let w=document.createElement('div');w.className='wire';w.style.left=p.x+'px';w.style.top=p.y+'px';w.style.width=len+'px';w.style.transform=`rotate(${angle}deg)`;board.appendChild(w)})}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addPart(b.dataset.add));
+parts().forEach(el=>{el.dataset.type=el.dataset.id;el.dataset.uid=el.dataset.id;makeDraggable(el);el.addEventListener('click',()=>select(el))});
+document.getElementById('connect').onclick=()=>{if(selected.length!==2){msg('اختار مكونين فقط بالتتابع ثم اضغط توصيل.');return}let pair=[...selected];if(!wires.some(w=>w.includes(pair[0])&&w.includes(pair[1])))wires.push(pair);selected.forEach(id=>getPart(id)?.classList.remove('selected'));selected=[];drawWires();msg('تم إنشاء وصلة افتراضية بين المكونين.')};
+document.getElementById('delete').onclick=()=>{selected.forEach(id=>getPart(id)?.remove());wires=wires.filter(w=>!w.some(id=>selected.includes(id)));selected=[];drawWires();stop()};
+document.getElementById('clearWires').onclick=()=>{wires=[];drawWires();stop();msg('تم مسح جميع الأسلاك.')};
+document.getElementById('reset').onclick=()=>{board.innerHTML='';wires=[];selected=[];running=false;nextId=1;addPart('battery',7,35);addPart('switch',37,18);addPart('lamp',70,35);stop();msg('تمت إعادة ضبط مساحة العمل.')};
+function msg(t){document.getElementById('message').textContent=t}
+function stop(){running=false;parts().forEach(p=>p.classList.remove('on'));['vRead','iRead'].forEach(id=>document.getElementById(id).textContent='0 '+(id==='vRead'?'V':'A'));document.getElementById('rRead').textContent='— Ω'}
+document.getElementById('stop').onclick=()=>{stop();msg('تم إيقاف المحاكاة.')};
+document.getElementById('run').onclick=()=>{
+ const ps=parts(), battery=ps.find(p=>p.dataset.type==='battery'),sw=ps.find(p=>p.dataset.type==='switch'),lamp=ps.find(p=>p.dataset.type==='lamp');
+ const connected=(a,b)=>wires.some(w=>w.includes(a.dataset.uid)&&w.includes(b.dataset.uid));
+ if(!battery||!sw||!lamp||!connected(battery,sw)||!connected(sw,lamp)){stop();msg('الدائرة غير مكتملة: وصّل البطارية بالمفتاح، والمفتاح باللمبة.');return}
+ let v=Math.max(0,Math.min(24,Number(document.getElementById('voltage').value)||12));
+ let r=Math.max(1,Number(document.getElementById('lampR').value)||60);
+ let hasRes=ps.some(p=>p.dataset.type==='resistor'), totalR=r+(hasRes?100:0), current=v/totalR;
+ running=true;ps.forEach(p=>{if(['battery','switch','lamp'].includes(p.dataset.type))p.classList.add('on')});
+ document.getElementById('vRead').textContent=v.toFixed(1)+' V';
+ document.getElementById('iRead').textContent=current.toFixed(3)+' A';
+ document.getElementById('rRead').textContent=totalR.toFixed(1)+' Ω';
+ msg('اكتملت الدائرة الافتراضية. القراءات محسوبة بقانون أوم، والمقاومة الإضافية مفترضة 100Ω عند إضافتها.');
+};
+</script>
+</body></html>
