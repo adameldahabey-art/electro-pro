@@ -110,4 +110,22 @@ document.getElementById('run').onclick=()=>{
  msg('اكتملت الدائرة الافتراضية. القراءات محسوبة بقانون أوم، والمقاومة الإضافية مفترضة 100Ω عند إضافتها.');
 };
 </script>
-</body></html>
+<style>
+@media (max-width: 768px) {
+  body { flex-direction: column !important; }
+  .sidebar, .components { 
+    width: 100% !important; 
+    height: 220px !important;
+    order: 2;
+    overflow-x: auto;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .workspace, .canvas, main {
+    width: 100% !important;
+    height: 60vh !important;
+    order: 1;
+  }
+  .toolbar { flex-wrap: wrap; font-size: 12px; }
+}
+</style></body></html>
